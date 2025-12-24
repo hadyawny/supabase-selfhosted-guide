@@ -84,7 +84,7 @@ This guide covers self-hosted Supabase deployment with:
 ## Environment Configuration
 
 ### Primary Environment File
-**Location:** `supabase-selfhosted/supabase/docker/.env`
+**Location:** `.env` file in your Supabase Docker directory
 
 This file contains all Supabase service configurations. Key sections:
 
@@ -189,10 +189,10 @@ RESEND_API_KEY=<YOUR_RESEND_API_KEY>
 GOOGLE_MAPS_API_KEY=<YOUR_GOOGLE_MAPS_API_KEY>
 ```
 
-### Docker Compose Override
-**Location:** `supabase-selfhosted/supabase/docker/docker-compose.override.yml`
+### Docker Compose Override (Optional)
+**Location:** `docker-compose.override.yml` in your Supabase Docker directory
 
-Provides additional environment variables to services:
+You can optionally create this file to provide additional environment variables to services:
 
 ```yaml
 services:
@@ -296,7 +296,7 @@ echo "✓ MinIO configured and buckets ready"
 
 To enable synchronization between MinIO and Google Cloud Storage, configure MinIO client aliases.
 
-**Script Location:** `scripts/configure-minio-aliases.sh`
+**Create this script:** `configure-minio-aliases.sh`
 
 ```bash
 #!/bin/bash
@@ -327,14 +327,15 @@ docker exec supabase-minio mc alias list | grep -E "^(minio|gcs)"
 
 **Usage:**
 ```bash
-./scripts/configure-minio-aliases.sh
+chmod +x configure-minio-aliases.sh
+./configure-minio-aliases.sh
 ```
 
 ### Syncing MinIO to Google Cloud Storage
 
 Once aliases are configured, use the sync script to mirror MinIO bucket to GCS.
 
-**Script Location:** `scripts/sync-minio-to-gcs.sh`
+**Create this script:** `sync-minio-to-gcs.sh`
 
 ```bash
 #!/bin/bash
@@ -368,13 +369,16 @@ docker exec supabase-minio mc ls gcs/<YOUR_BUCKET_NAME>/
 
 **Usage:**
 ```bash
+# Make script executable
+chmod +x sync-minio-to-gcs.sh
+
 # Run sync manually
-./scripts/sync-minio-to-gcs.sh
+./sync-minio-to-gcs.sh
 
 # Set up automatic syncing with cron (runs every 15 minutes)
 crontab -e
 # Add this line:
-# */15 * * * * /path/to/scripts/sync-minio-to-gcs.sh >> /var/log/minio-sync.log 2>&1
+# */15 * * * * /absolute/path/to/sync-minio-to-gcs.sh >> /var/log/minio-sync.log 2>&1
 ```
 
 **Important Notes:**
@@ -414,7 +418,7 @@ Edge functions are serverless Deno functions running on Supabase's edge runtime.
 
 ### Function Structure
 
-**Location:** `supabase-selfhosted/supabase/docker/volumes/functions/`
+**Location:** `volumes/functions/` directory in your Supabase setup
 
 ```
 volumes/functions/
@@ -556,10 +560,10 @@ When you need to add a new edge function, follow these steps:
 
 #### Step 1: Create the Function File
 
-Create a new folder and `index.ts` file:
+Create a new folder and `index.ts` file in your functions directory:
 
 ```bash
-mkdir -p supabase-selfhosted/supabase/docker/volumes/functions/my-new-function
+mkdir -p volumes/functions/my-new-function
 ```
 
 **File:** `volumes/functions/my-new-function/index.ts`
@@ -633,7 +637,7 @@ const FUNCTIONS: Record<string, (req: Request) => Promise<Response>> = {
 #### Step 3: Restart Functions Container
 
 ```bash
-cd supabase-selfhosted/supabase/docker
+# From your Supabase docker directory
 docker compose restart functions
 
 # Watch logs to confirm function loaded
@@ -747,8 +751,7 @@ curl -X POST http://<YOUR_SERVER_IP>:8000/functions/v1/function-two \
 ### Restarting Functions After Changes
 
 ```bash
-# Restart functions container
-cd supabase-selfhosted/supabase/docker
+# Restart functions container (from your Supabase docker directory)
 docker compose restart functions
 
 # Watch logs
@@ -766,14 +769,15 @@ docker compose logs functions --tail=50 | grep "Listening"
 
 1. **Start Supabase services:**
    ```bash
-   cd supabase-selfhosted/supabase/docker
+   # Navigate to your Supabase docker directory
+   cd /path/to/supabase/docker
    docker compose up -d
    ```
 
 2. **Configure MinIO:**
    ```bash
    # Configure MinIO aliases (edit script with your credentials first)
-   ./scripts/configure-minio-aliases.sh
+   ./configure-minio-aliases.sh
 
    # Create required buckets (replace <YOUR_BUCKET_NAME>)
    docker exec supabase-minio mc mb minio/<YOUR_BUCKET_NAME>
@@ -790,7 +794,7 @@ docker compose logs functions --tail=50 | grep "Listening"
 1. **Prepare environment files:**
    ```bash
    # Copy and edit environment files
-   cp supabase-selfhosted/supabase/docker/.env.example supabase-selfhosted/supabase/docker/.env
+   cp .env.example .env
 
    # Update with production values:
    # - Change all passwords and secrets
@@ -803,23 +807,22 @@ docker compose logs functions --tail=50 | grep "Listening"
    # SSH to server
    ssh root@YOUR_SERVER_IP
 
-   # Clone repository
-   git clone YOUR_REPO_URL
-   cd YOUR_PROJECT
+   # Clone Supabase self-hosted repository or copy your setup
+   git clone https://github.com/supabase/supabase
+   cd supabase/docker
 
    # Copy environment files
    # Edit .env files with production values
 
    # Start Supabase
-   cd supabase-selfhosted/supabase/docker
    docker compose up -d
 
-   # Configure MinIO
-   ./scripts/configure-minio-aliases.sh
+   # Configure MinIO (using your script)
+   ./configure-minio-aliases.sh
 
    # Create buckets
-   docker exec supabase-minio mc mb minio/supabasetest
-   docker exec supabase-minio mc anonymous set public minio/supabasetest
+   docker exec supabase-minio mc mb minio/<YOUR_BUCKET_NAME>
+   docker exec supabase-minio mc anonymous set public minio/<YOUR_BUCKET_NAME>
    ```
 
 3. **Verify edge functions:**
@@ -931,34 +934,37 @@ kill -9 PID
 
 ### Start Supabase
 ```bash
-cd supabase-selfhosted/supabase/docker
+# Navigate to your Supabase docker directory
+cd /path/to/supabase/docker
 docker compose up -d
 ```
 Starts all Supabase services including MinIO.
 
 ### Stop Supabase
 ```bash
-cd supabase-selfhosted/supabase/docker
+# Navigate to your Supabase docker directory
+cd /path/to/supabase/docker
 docker compose down
 ```
 Stops all Supabase containers gracefully.
 
 ### Configure MinIO Aliases
+Use the configure aliases script (see [MinIO Storage Setup](#configuring-minio-client-for-gcs-sync) section for script content):
 ```bash
-./scripts/configure-minio-aliases.sh
+./configure-minio-aliases.sh
 ```
 Sets up MinIO client aliases for local MinIO and GCS.
 
 ### Sync to GCS
+Use the sync script (see [MinIO Storage Setup](#syncing-minio-to-google-cloud-storage) section for script content):
 ```bash
-./scripts/sync-minio-to-gcs.sh
+./sync-minio-to-gcs.sh
 ```
 Mirrors MinIO bucket to Google Cloud Storage.
 
 ### View Logs
 ```bash
-# All Supabase services
-cd supabase-selfhosted/supabase/docker
+# All Supabase services (from your Supabase docker directory)
 docker compose logs -f
 
 # Specific service
@@ -1018,10 +1024,9 @@ docker exec -i supabase-db psql -U postgres < backup.sql
 - **PostgreSQL:** `postgres` / Your `POSTGRES_PASSWORD` from .env
 
 ### Important Paths
-- **Supabase config:** `supabase-selfhosted/supabase/docker/.env`
-- **Edge functions:** `supabase-selfhosted/supabase/docker/volumes/functions/`
-- **MinIO scripts:** `scripts/configure-minio-aliases.sh`, `scripts/sync-minio-to-gcs.sh`
-- **Docker compose:** `supabase-selfhosted/supabase/docker/docker-compose.yml`
+- **Supabase config:** `.env` file in your Supabase docker directory
+- **Edge functions:** `volumes/functions/` directory
+- **Docker compose:** `docker-compose.yml` in your Supabase directory
 
 ---
 
